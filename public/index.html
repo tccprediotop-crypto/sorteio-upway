@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0B3D91">
+  <title>Sorteio UpWay</title>
+  <style>
+    :root {
+      --azul-escuro: #072B6B;
+      --azul: #0B3D91;
+      --azul-medio: #1565D8;
+      --azul-claro: #4FA3FF;
+      --branco: #FFFFFF;
+      --branco-suave: rgba(255,255,255,.78);
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, var(--azul-medio) 0%, var(--azul) 45%, var(--azul-escuro) 100%);
+      color: var(--branco);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header { text-align: center; margin-top: 8px; }
+    .logo {
+      font-size: 2.4rem; font-weight: 900; letter-spacing: -1px;
+    }
+    .logo span { color: var(--azul-claro); }
+    .sub { font-size: .9rem; color: var(--branco-suave); margin-top: 2px; letter-spacing: 2px; text-transform: uppercase; }
+
+    main {
+      flex: 1; width: 100%; max-width: 420px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tela { display: none; width: 100%; text-align: center; animation: entrar .5s ease both; }
+    .tela.ativa { display: block; }
+    @keyframes entrar { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: var(--branco); color: var(--azul-escuro);
+      border-radius: 24px; padding: 32px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    }
+    h1 { font-size: 1.9rem; line-height: 1.15; margin-bottom: 12px; }
+    p { font-size: 1.1rem; line-height: 1.45; }
+    .emoji { font-size: 4rem; display: block; margin-bottom: 12px; }
+
+    /* Carregando / aguardando */
+    .spinner {
+      width: 64px; height: 64px; margin: 0 auto 24px;
+      border: 6px solid rgba(255,255,255,.25); border-top-color: var(--branco);
+      border-radius: 50%; animation: girar 1s linear infinite;
+    }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    .pulso { animation: pulsar 1.6s ease-in-out infinite; }
+    @keyframes pulsar { 50% { opacity: .55; } }
+
+    /* Sorteando */
+    .roleta {
+      width: 160px; height: 160px; margin: 0 auto 28px; border-radius: 50%;
+      background: conic-gradient(var(--branco) 0 45deg, var(--azul-claro) 45deg 90deg, var(--branco) 90deg 135deg, var(--azul-claro) 135deg 180deg, var(--branco) 180deg 225deg, var(--azul-claro) 225deg 270deg, var(--branco) 270deg 315deg, var(--azul-claro) 315deg 360deg);
+      border: 6px solid var(--branco);
+      box-shadow: 0 0 40px rgba(79,163,255,.6);
+      animation: girar .45s linear infinite;
+      position: relative;
+    }
+    .roleta::after {
+      content: ""; position: absolute; inset: 50px; border-radius: 50%;
+      background: var(--azul);
+    }
+    .sorteando-txt { font-size: 1.6rem; font-weight: 800; }
+    .pontos::after { content: ""; animation: pontos 1.2s steps(4) infinite; }
+    @keyframes pontos { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+    /* Ganhou */
+    #tela-ganhou .card {
+      background: linear-gradient(135deg, #FFFFFF 0%, #E8F2FF 100%);
+      border: 4px solid var(--azul-claro);
+      animation: brilho 2s ease-in-out infinite;
+    }
+    @keyframes brilho {
+      50% { box-shadow: 0 0 60px rgba(79,163,255,.9), 0 20px 50px rgba(0,0,0,.35); }
+    }
+    #tela-ganhou .emoji { animation: pular 1s ease-in-out infinite; }
+    @keyframes pular { 50% { transform: translateY(-10px) scale(1.08); } }
+    .destaque { color: var(--azul-medio); }
+    .relogio {
+      margin-top: 22px; padding-top: 16px; border-top: 2px dashed #C9DDF7;
+      font-size: .95rem; color: #4A6A9B;
+    }
+    .relogio strong {
+      display: block; font-size: 2rem; color: var(--azul); font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+    }
+    .instrucao {
+      margin-top: 18px; background: var(--azul); color: var(--branco);
+      border-radius: 14px; padding: 12px; font-weight: 700; font-size: 1rem;
+    }
+
+    /* Perdeu */
+    #tela-perdeu .card p + p { margin-top: 12px; }
+
+    /* Erro */
+    button {
+      margin-top: 20px; font: inherit; font-weight: 700; font-size: 1.05rem;
+      background: var(--branco); color: var(--azul); border: 0; border-radius: 14px;
+      padding: 14px 28px; cursor: pointer;
+    }
+
+    footer { font-size: .8rem; color: var(--branco-suave); margin-top: 16px; }
+    #confete { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  </style>
+</head>
+<body>
+  <canvas id="confete"></canvas>
+
+  <header>
+    <div class="logo">Up<span>Way</span></div>
+    <div class="sub">Sorteio do brinde</div>
+  </header>
+
+  <main>
+    <section class="tela ativa" id="tela-carregando">
+      <div class="spinner"></div>
+      <p class="pulso">Conectando…</p>
+    </section>
+
+    <section class="tela" id="tela-aguardando">
+      <div class="spinner"></div>
+      <h1>Aguarde…</h1>
+      <p class="pulso">O sorteio já vai começar!<br>Não feche esta página.</p>
+    </section>
+
+    <section class="tela" id="tela-sorteando">
+      <div class="roleta"></div>
+      <div class="sorteando-txt">Sorteando<span class="pontos"></span></div>
+    </section>
+
+    <section class="tela" id="tela-ganhou">
+      <div class="card">
+        <span class="emoji">🏆</span>
+        <h1>Parabéns!</h1>
+        <p>Você foi <strong class="destaque">escolhido(a)</strong> e ganhou o <strong class="destaque">brinde da UpWay!</strong></p>
+        <div class="instrucao">Mostre esta tela para o grupo 🎁</div>
+        <div class="relogio">
+          Horário agora
+          <strong id="hora">--:--:--</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="tela-perdeu">
+      <div class="card">
+        <span class="emoji">🙏</span>
+        <h1>Não foi dessa vez!</h1>
+        <p>Muito obrigado por assistir à apresentação da <strong class="destaque">UpWay</strong>.</p>
+        <p>Sua presença fez toda a diferença! 💙</p>
+      </div>
+    </section>
+
+    <section class="tela" id="tela-erro">
+      <span class="emoji">📶</span>
+      <h1>Ops, conexão instável</h1>
+      <p>Estamos tentando de novo automaticamente…</p>
+      <button type="button" id="btn-tentar">Tentar agora</button>
+    </section>
+  </main>
+
+  <footer>Apresentação de TCC · UpWay</footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var TEMPO_SORTEANDO = 2600;   // duração da animação "Sorteando..."
+    var INTERVALO_AGUARDO = 1500; // de quanto em quanto tempo verifica se abriu
+
+    // ---------- Identificador do celular ----------
+    function gerarId() {
+      var bytes = new Uint8Array(16);
+      (window.crypto || window.msCrypto).getRandomValues(bytes);
+      return Array.prototype.map.call(bytes, function (b) {
+        return ('0' + b.toString(16)).slice(-2);
+      }).join('');
+    }
+    function obterDeviceId() {
+      var id = null;
+      try { id = localStorage.getItem('upway_device'); } catch (e) {}
+      if (!id) {
+        try { id = sessionStorage.getItem('upway_device'); } catch (e) {}
+      }
+      if (!id) {
+        id = gerarId();
+        try { localStorage.setItem('upway_device', id); } catch (e) {}
+        try { sessionStorage.setItem('upway_device', id); } catch (e) {}
+      }
+      return id;
+    }
+    var deviceId = obterDeviceId();
+
+    // ---------- Troca de telas ----------
+    function mostrar(nome) {
+      var telas = document.querySelectorAll('.tela');
+      for (var i = 0; i < telas.length; i++) telas[i].classList.remove('ativa');
+      document.getElementById('tela-' + nome).classList.add('ativa');
+    }
+
+    // ---------- Comunicação com o servidor ----------
+    var timerRetry = null;
+    var finalizado = false;
+
+    function consultar() {
+      clearTimeout(timerRetry);
+      fetch('/api/participar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: deviceId }),
+        cache: 'no-store'
+      })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (dados) { tratar(dados.resultado); })
+      .catch(function () {
+        mostrar('erro');
+        timerRetry = setTimeout(consultar, 2000 + Math.random() * 1500);
+      });
+    }
+
+    function tratar(resultado) {
+      if (resultado === 'fechado') {
+        mostrar('aguardando');
+        // pequena variação aleatória para os celulares não baterem todos juntos
+        timerRetry = setTimeout(consultar, INTERVALO_AGUARDO + Math.random() * 700);
+        return;
+      }
+      if (resultado !== 'ganhou' && resultado !== 'perdeu') {
+        mostrar('erro');
+        timerRetry = setTimeout(consultar, 2500);
+        return;
+      }
+      if (finalizado) return;
+      finalizado = true;
+
+      // Se a pessoa recarregar a página, mostra a animação de novo (fica natural)
+      mostrar('sorteando');
+      setTimeout(function () {
+        if (resultado === 'ganhou') {
+          mostrar('ganhou');
+          iniciarRelogio();
+          iniciarConfete();
+          if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {} }
+        } else {
+          mostrar('perdeu');
+        }
+      }, TEMPO_SORTEANDO);
+    }
+
+    document.getElementById('btn-tentar').addEventListener('click', consultar);
+
+    // ---------- Relógio ao vivo (dificulta usar print de outra pessoa) ----------
+    function iniciarRelogio() {
+      var el = document.getElementById('hora');
+      function tick() {
+        var d = new Date();
+        el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(function (n) { return ('0' + n).slice(-2); }).join(':');
+      }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // ---------- Confete contínuo ----------
+    function iniciarConfete() {
+      var canvas = document.getElementById('confete');
+      var ctx = canvas.getContext('2d');
+      var cores = ['#FFFFFF', '#4FA3FF', '#1565D8', '#BFE0FF', '#FFD84D'];
+      var pecas = [];
+      function redimensionar() {
+        canvas.width = window.innerWidth * (window.devicePixelRatio || 1);
+        canvas.height = window.innerHeight * (window.devicePixelRatio || 1);
+        ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+      }
+      redimensionar();
+      window.addEventListener('resize', redimensionar);
+      function nova(topo) {
+        return {
+          x: Math.random() * window.innerWidth,
+          y: topo ? -20 : Math.random() * window.innerHeight,
+          w: 6 + Math.random() * 6, h: 10 + Math.random() * 8,
+          vy: 1.5 + Math.random() * 2.5, vx: -1 + Math.random() * 2,
+          rot: Math.random() * Math.PI, vr: -0.1 + Math.random() * 0.2,
+          cor: cores[Math.floor(Math.random() * cores.length)]
+        };
+      }
+      for (var i = 0; i < 90; i++) pecas.push(nova(false));
+      (function animar() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (var i = 0; i < pecas.length; i++) {
+          var p = pecas[i];
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          if (p.y > window.innerHeight + 20) pecas[i] = nova(true);
+          ctx.save();
+          ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.cor;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        requestAnimationFrame(animar);
+      })();
+    }
+
+    consultar();
+  })();
+  </script>
+</body>
+</html>

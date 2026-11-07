@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#072B6B">
+  <title>Painel UpWay</title>
+  <style>
+    :root {
+      --azul-escuro: #072B6B;
+      --azul: #0B3D91;
+      --azul-claro: #4FA3FF;
+      --branco: #FFFFFF;
+      --verde: #19A35B;
+      --vermelho: #D93838;
+      --cinza: #5B6B85;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #EEF3FB; color: var(--azul-escuro);
+      min-height: 100dvh; padding: 20px 16px 32px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { max-width: 440px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 20px; }
+    .logo { font-size: 1.8rem; font-weight: 900; color: var(--azul); }
+    .logo span { color: var(--azul-claro); }
+    .sub { font-size: .8rem; color: var(--cinza); letter-spacing: 2px; text-transform: uppercase; }
+
+    .card {
+      background: var(--branco); border-radius: 18px; padding: 20px;
+      box-shadow: 0 6px 20px rgba(7,43,107,.1); margin-bottom: 16px;
+    }
+    label { display: block; font-weight: 700; margin-bottom: 8px; }
+    input {
+      width: 100%; font: inherit; font-size: 1.1rem; padding: 14px;
+      border: 2px solid #C9D6EA; border-radius: 12px; outline: none;
+    }
+    input:focus { border-color: var(--azul-claro); }
+    button {
+      width: 100%; font: inherit; font-weight: 800; font-size: 1.15rem;
+      border: 0; border-radius: 14px; padding: 18px; cursor: pointer;
+      color: var(--branco); background: var(--azul); margin-top: 12px;
+      transition: transform .1s, opacity .2s;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-abrir { background: var(--verde); font-size: 1.4rem; padding: 24px; }
+    .btn-resetar { background: var(--branco); color: var(--vermelho); border: 2px solid var(--vermelho); }
+    .btn-sair { background: transparent; color: var(--cinza); font-size: .9rem; font-weight: 600; padding: 10px; }
+
+    .status {
+      text-align: center; font-size: 1.5rem; font-weight: 900;
+      padding: 18px; border-radius: 14px;
+    }
+    .status.fechado { background: #FDECEC; color: var(--vermelho); }
+    .status.aberto { background: #E6F7EE; color: var(--verde); }
+    .status.esgotado { background: #E8F2FF; color: var(--azul); }
+
+    .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .num { background: #F4F7FC; border-radius: 14px; padding: 14px; text-align: center; }
+    .num strong { display: block; font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+    .num span { font-size: .85rem; color: var(--cinza); }
+
+    .barra { height: 12px; background: #E1E9F5; border-radius: 99px; overflow: hidden; margin-top: 14px; }
+    .barra div { height: 100%; width: 0; background: var(--azul-claro); transition: width .4s; }
+
+    .msg { margin-top: 10px; font-size: .95rem; text-align: center; min-height: 1.3em; }
+    .msg.erro { color: var(--vermelho); }
+    .atualizado { text-align: center; font-size: .8rem; color: var(--cinza); margin-top: 10px; }
+    .oculto { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">Up<span>Way</span></div>
+      <div class="sub">Painel de controle</div>
+    </header>
+
+    <!-- Login -->
+    <section id="login" class="card">
+      <form id="form-login">
+        <label for="senha">Senha do painel</label>
+        <input id="senha" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+        <div class="msg erro" id="msg-login"></div>
+      </form>
+    </section>
+
+    <!-- Painel -->
+    <section id="painel" class="oculto">
+      <div class="card">
+        <div class="status fechado" id="status">—</div>
+        <div class="numeros">
+          <div class="num"><strong id="ganhadores">0/10</strong><span>Ganhadores</span></div>
+          <div class="num"><strong id="participantes">0</strong><span>Participantes</span></div>
+        </div>
+        <div class="barra"><div id="barra"></div></div>
+        <div class="atualizado" id="atualizado"></div>
+      </div>
+
+      <div class="card">
+        <button type="button" class="btn-abrir" id="btn-abrir">▶ ABRIR SORTEIO</button>
+        <button type="button" class="btn-resetar" id="btn-resetar">↺ Resetar tudo</button>
+        <div class="msg" id="msg-acao"></div>
+      </div>
+
+      <button type="button" class="btn-sair" id="btn-sair">Sair do painel</button>
+    </section>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var senha = null;
+    try { senha = localStorage.getItem('upway_painel'); } catch (e) {}
+    var timer = null;
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    function chamar(acao) {
+      return fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ senha: senha, acao: acao }),
+        cache: 'no-store'
+      }).then(function (r) {
+        return r.json().then(function (d) {
+          if (r.status === 401) { var e = new Error('senha'); e.senha = true; throw e; }
+          if (!r.ok) throw new Error(d.erro || 'Erro');
+          return d;
+        });
+      });
+    }
+
+    function render(d) {
+      var esgotado = d.ganhadores >= d.totalBrindes;
+      var el = $('status');
+      if (d.status === 'fechado') { el.className = 'status fechado'; el.textContent = '🔴 FECHADO'; }
+      else if (esgotado) { el.className = 'status esgotado'; el.textContent = '✅ BRINDES ESGOTADOS'; }
+      else { el.className = 'status aberto'; el.textContent = '🟢 ABERTO'; }
+
+      $('ganhadores').textContent = d.ganhadores + '/' + d.totalBrindes;
+      $('participantes').textContent = d.participantes;
+      $('barra').style.width = Math.min(100, d.ganhadores / d.totalBrindes * 100) + '%';
+      $('btn-abrir').disabled = d.status === 'aberto';
+      $('btn-abrir').textContent = d.status === 'aberto' ? 'Sorteio aberto ✔' : '▶ ABRIR SORTEIO';
+      $('atualizado').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR');
+    }
+
+    function atualizar() {
+      clearTimeout(timer);
+      chamar('status').then(function (d) {
+        render(d);
+        $('msg-acao').textContent = '';
+        $('msg-acao').className = 'msg';
+      }).catch(function (e) {
+        if (e.senha) return sair('Senha incorreta.');
+        $('msg-acao').textContent = 'Sem conexão… tentando de novo.';
+        $('msg-acao').className = 'msg erro';
+      }).then(function () {
+        if (senha) timer = setTimeout(atualizar, 1500);
+      });
+    }
+
+    function entrarNoPainel() {
+      $('login').classList.add('oculto');
+      $('painel').classList.remove('oculto');
+      atualizar();
+    }
+
+    function sair(msg) {
+      clearTimeout(timer);
+      senha = null;
+      try { localStorage.removeItem('upway_painel'); } catch (e) {}
+      $('painel').classList.add('oculto');
+      $('login').classList.remove('oculto');
+      $('msg-login').textContent = msg || '';
+    }
+
+    $('form-login').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      senha = $('senha').value;
+      $('msg-login').textContent = '';
+      chamar('status').then(function (d) {
+        try { localStorage.setItem('upway_painel', senha); } catch (e) {}
+        render(d);
+        entrarNoPainel();
+      }).catch(function (e) {
+        $('msg-login').textContent = e.senha ? 'Senha incorreta.' : 'Erro de conexão. Tente de novo.';
+        senha = null;
+      });
+    });
+
+    function acao(nome, botao) {
+      botao.disabled = true;
+      $('msg-acao').textContent = 'Enviando…';
+      $('msg-acao').className = 'msg';
+      chamar(nome).then(function (d) {
+        render(d);
+        $('msg-acao').textContent = nome === 'abrir' ? 'Sorteio ABERTO! 🎉' : 'Tudo resetado. Sorteio fechado.';
+      }).catch(function (e) {
+        if (e.senha) return sair('Senha incorreta.');
+        $('msg-acao').textContent = 'Falhou! Toque de novo.';
+        $('msg-acao').className = 'msg erro';
+        botao.disabled = false;
+      }).then(function () {
+        if (nome === 'resetar') botao.disabled = false;
+      });
+    }
+
+    $('btn-abrir').addEventListener('click', function () { acao('abrir', this); });
+    $('btn-resetar').addEventListener('click', function () {
+      if (confirm('Resetar tudo? Isso apaga todos os resultados e FECHA o sorteio.')) {
+        acao('resetar', this);
+      }
+    });
+    $('btn-sair').addEventListener('click', function () { sair(); });
+
+    if (senha) entrarNoPainel();
+  })();
+  </script>
+</body>
+</html>
